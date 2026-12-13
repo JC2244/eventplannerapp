@@ -1,0 +1,60 @@
+/* Main colours and font */
+:root {
+  --orange: #c9431f;
+  --teal: #66B4A9;
+  --ink: #1c1b22;
+}
+
+body {
+  color: var(--ink);
+  font-family: 'Plus Jakarta Sans', sans-serif;
+}
+
+h1,
+h2 {
+  font-weight: 800;
+}
+
+/* Page layout */
+.events {
+  padding-bottom: 60px;
+  padding-top: 40px;
+}
+
+.card {
+  border-radius: 12px;
+}
+
+/* Teal line at the side of each event */
+.event-card {
+  border-left: 8px solid var(--teal);
+}
+
+/* Orange main button */
+.btn-primary {
+  --bs-btn-bg: var(--orange);
+  --bs-btn-border-color: var(--orange);
+  --bs-btn-hover-bg: var(--ink);
+  --bs-btn-hover-border-color: var(--ink);
+}
+
+/* Calendar days look like text, not links */
+.fc a {
+  color: var(--ink);
+  text-decoration: none;
+}
+
+/* White bar at the top with orange text */
+.top-bar {
+  --bs-navbar-brand-color: var(--orange);
+  --bs-navbar-brand-hover-color: var(--orange);
+  background: white;
+  border-bottom: 1px solid #dee2e6;
+}
+
+/* Keep headings and the app name bold */
+.navbar-brand,
+.h4,
+.h5 {
+  font-weight: 800;
+}
