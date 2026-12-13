@@ -1,0 +1,6 @@
+fastapi
+uvicorn
+sqlalchemy
+flake8
+pytest
+httpx2
