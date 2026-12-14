@@ -4,3 +4,6 @@ sqlalchemy
 flake8
 pytest
 httpx2
+bcrypt
+pyjwt
+python-multipart
