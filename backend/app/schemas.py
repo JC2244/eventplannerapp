@@ -29,3 +29,23 @@ class Event(EventBase):
 
     # Pydantic model configuration
     model_config = ConfigDict(from_attributes=True)
+
+
+# Schema for signing up
+class UserCreate(BaseModel):
+    username: constr(strip_whitespace=True, min_length=3, max_length=30)
+    password: constr(min_length=8, max_length=72)
+
+
+# Schema for reading a user without the password
+class User(BaseModel):
+    id: int
+    username: str
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+# Schema for the login token
+class Token(BaseModel):
+    access_token: str
+    token_type: str

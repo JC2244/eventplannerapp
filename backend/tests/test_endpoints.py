@@ -2,8 +2,20 @@ from fastapi.testclient import TestClient
 
 from app.main import app
 
+
+# Sign up and log in a user
+def logged_in_client(username):
+    user = {"username": username, "password": "secret123"}
+    new_client = TestClient(app)
+    new_client.post("/auth/register", json=user)
+    response = new_client.post("/auth/login", data=user)
+    token = response.json()["access_token"]
+    new_client.headers["Authorization"] = f"Bearer {token}"
+    return new_client
+
+
 # Calls the API like a browser would without starting the server
-client = TestClient(app)
+client = logged_in_client("organiser")
 
 
 # Helper function to create event data with optional changes
@@ -88,3 +100,22 @@ def test_search_ignores_capitals():
     response = client.get("/search/", params={"keyword": "BIRTHDAY"})
     titles = [event["title"] for event in response.json()]
     assert titles == ["Birthday party"]
+
+
+# Test that the API rejects anyone who is not logged in
+def test_login_is_needed():
+    response = TestClient(app).get("/events/")
+    assert response.status_code == 401
+
+
+# Test that other users can't see, change or delete my event
+def test_other_users_cant_use_my_event():
+    event_id = new_event_id()
+    other = logged_in_client("someone_else")
+    assert other.get("/events/").json() == []
+    assert other.get(f"/events/{event_id}").status_code == 404
+    response = other.put(f"/events/{event_id}", json=event_data())
+    assert response.status_code == 404
+    assert other.delete(f"/events/{event_id}").status_code == 404
+    # Check that my event is still there
+    assert client.get(f"/events/{event_id}").status_code == 200
