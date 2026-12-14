@@ -18,8 +18,9 @@ const type = (label, value) => {
   fireEvent.change(screen.getByLabelText(label), { target: { value: value } });
 };
 
-// Return one event before every test
+// Log in and return one event before every test
 beforeEach(() => {
+  localStorage.setItem('username', 'joy');
   api.getEvents.mockResolvedValue([dinner]);
 });
 
@@ -51,4 +52,41 @@ test('adds an event', async () => {
   type('Ends', '2026-12-21T19:00');
   fireEvent.click(screen.getByRole('button', { name: 'Add event' }));
   expect(api.createEvent).toHaveBeenCalledWith(expect.objectContaining({ description: 'Bring your book' }));
+});
+
+// Test that the login form shows first when nobody is logged in
+test('asks me to log in', () => {
+  localStorage.clear();
+  render(<App />);
+  expect(screen.getByRole('button', { name: 'Log in' })).toBeInTheDocument();
+  expect(api.getEvents).not.toHaveBeenCalled();
+});
+
+// Test that logging in shows my events
+test('logs in and shows my events', async () => {
+  localStorage.clear();
+  render(<App />);
+  type('Username', 'joy');
+  type('Password', 'secret123');
+  fireEvent.click(screen.getByRole('button', { name: 'Log in' }));
+  expect(await screen.findByRole('heading', { name: 'Team dinner' })).toBeInTheDocument();
+  expect(api.login).toHaveBeenCalledWith('joy', 'secret123');
+});
+
+// Test that the wrong password shows an error
+test('shows an error for a wrong password', async () => {
+  localStorage.clear();
+  api.login.mockRejectedValue({ response: { data: { detail: 'Wrong username or password' } } });
+  render(<App />);
+  type('Username', 'joy');
+  type('Password', 'wrongpassword');
+  fireEvent.click(screen.getByRole('button', { name: 'Log in' }));
+  expect(await screen.findByRole('alert')).toHaveTextContent('Wrong username or password');
+});
+
+// Test that logging out goes back to the login form
+test('logs out', async () => {
+  render(<App />);
+  fireEvent.click(await screen.findByRole('button', { name: 'Log out' }));
+  expect(screen.getByRole('button', { name: 'Log in' })).toBeInTheDocument();
 });

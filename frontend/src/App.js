@@ -1,22 +1,36 @@
 import React, { useEffect, useState } from 'react';
-import { getEvents, deleteEvent, createEvent, updateEvent, searchEvents } from './api';
+import { getEvents, deleteEvent, createEvent, updateEvent, searchEvents, logout } from './api';
 import EventForm from './EventForm';
 import EventCalendar from './EventCalendar';
 import Navbar from './Navbar';
+import LoginForm from './LoginForm';
 
 function App() {
   const [events, setEvents] = useState([]);
   // Store the event being edited, or null when adding a new one
   const [editing, setEditing] = useState(null);
   const [keyword, setKeyword] = useState('');
+  // Store who is logged in, or null when nobody is
+  const [username, setUsername] = useState(localStorage.getItem('username'));
 
-  // Fetch events from the backend API when the component mounts
+  // Fetch events from the backend API after logging in
   useEffect(() => {
     const fetchEvents = async () => {
       setEvents(await getEvents());
     };
-    fetchEvents();
-  }, []);
+    if (username) {
+      fetchEvents();
+    }
+  }, [username]);
+
+  // Log out and clear the page
+  const handleLogout = () => {
+    logout();
+    setUsername(null);
+    setEvents([]);
+    setEditing(null);
+    setKeyword('');
+  };
 
   // Delete event
   const removeEvent = async (id) => {
@@ -41,10 +55,22 @@ function App() {
     setEvents(await searchEvents(keyword));
   };
 
+// Show the login form when nobody is logged in
+  if (!username) {
+    return (
+      <>
+        <Navbar />
+        <main className="container events">
+          <LoginForm onLogin={setUsername} />
+        </main>
+      </>
+    );
+  }
+
   // Render the page
   return (
     <>
-      <Navbar />
+      <Navbar username={username} onLogout={handleLogout} />
       <main className="container events">
         <div className="row g-4">
           {/* Form on the left */}
