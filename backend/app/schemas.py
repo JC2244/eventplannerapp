@@ -1,3 +1,5 @@
+from typing import Literal
+
 from pydantic import BaseModel, ConfigDict, constr, model_validator
 from datetime import datetime
 
@@ -26,6 +28,7 @@ class EventCreate(EventBase):
 # Schema for reading an event
 class Event(EventBase):
     id: int
+    invite_code: str
 
     # Pydantic model configuration
     model_config = ConfigDict(from_attributes=True)
@@ -49,3 +52,21 @@ class User(BaseModel):
 class Token(BaseModel):
     access_token: str
     token_type: str
+
+
+# Schema for opening an invite
+class Invite(EventBase):
+    invite_code: str
+    organiser: str
+    my_reply: str | None = None
+
+
+# Schema for replying to an invite
+class RsvpCreate(BaseModel):
+    status: Literal["going", "maybe", "not going"]
+
+
+# Schema for one reply on the guest list
+class Rsvp(BaseModel):
+    username: str
+    status: str

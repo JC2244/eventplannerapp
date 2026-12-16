@@ -165,3 +165,88 @@ def login(form: OAuth2PasswordRequestForm = Depends(),
             status_code=401, detail="Wrong username or password")
     token = auth.create_token(user.username)
     return {"access_token": token, "token_type": "bearer"}
+
+
+# Find the event for an invite code
+def get_invited_event(code: str, db: Session):
+    event = db.query(models.Event).filter(
+        models.Event.invite_code == code).first()
+    # Check if the invite link is right
+    if event is None:
+        raise HTTPException(status_code=404, detail="Invite not found")
+    return event
+
+
+# Find the reply a user gave to an event
+def get_reply(event_id: int, user_id: int, db: Session):
+    return db.query(models.Rsvp).filter(
+        models.Rsvp.event_id == event_id,
+        models.Rsvp.user_id == user_id).first()
+
+
+# Put an event and my reply together for an invite
+def invite_details(event: models.Event, reply: models.Rsvp | None):
+    return {
+        "title": event.title,
+        "description": event.description,
+        "location": event.location,
+        "start_time": event.start_time,
+        "end_time": event.end_time,
+        "invite_code": event.invite_code,
+        "organiser": event.owner.username,
+        "my_reply": reply.status if reply else None,
+    }
+
+
+# Get the events I'm going to or might go to
+@app.get("/invites/", response_model=list[schemas.Invite])
+def read_my_invites(db: Session = Depends(get_db),
+                    user: models.User = Depends(get_current_user)):
+    replies = db.query(models.Rsvp).join(models.Event).filter(
+        models.Rsvp.user_id == user.id,
+        models.Rsvp.status != "not going").order_by(
+        models.Event.start_time).all()
+    return [invite_details(reply.event, reply) for reply in replies]
+
+
+# Open an invite
+@app.get("/invites/{code}", response_model=schemas.Invite)
+def read_invite(code: str, db: Session = Depends(get_db),
+                user: models.User = Depends(get_current_user)):
+    event = get_invited_event(code, db)
+    reply = get_reply(event.id, user.id, db)
+    return invite_details(event, reply)
+
+
+# Reply to an invite
+@app.put("/invites/{code}/rsvp")
+def reply_to_invite(code: str, rsvp: schemas.RsvpCreate,
+                    db: Session = Depends(get_db),
+                    user: models.User = Depends(get_current_user)):
+    event = get_invited_event(code, db)
+    # Stop the organiser from replying to their own event
+    if event.owner_id == user.id:
+        raise HTTPException(status_code=400, detail="This is your own event")
+    reply = get_reply(event.id, user.id, db)
+    # Change the old reply or add a new one
+    if reply:
+        reply.status = rsvp.status
+    else:
+        db.add(models.Rsvp(
+            event_id=event.id, user_id=user.id, status=rsvp.status))
+    db.commit()
+    return {"message": "Reply saved"}
+
+
+# Get the guest list for one of my events
+@app.get("/events/{event_id}/rsvps", response_model=list[schemas.Rsvp])
+def read_replies(event_id: int, db: Session = Depends(get_db),
+                 user: models.User = Depends(get_current_user)):
+    event = db.query(models.Event).filter(
+        models.Event.id == event_id,
+        models.Event.owner_id == user.id).first()
+    # Check if the event exists
+    if event is None:
+        raise HTTPException(status_code=404, detail="Event not found")
+    return [{"username": reply.user.username, "status": reply.status}
+            for reply in event.rsvps]
