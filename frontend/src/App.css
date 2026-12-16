@@ -64,3 +64,8 @@ h2 {
   margin: 0 auto;
   max-width: 420px;
 }
+
+/* Orange line at the side of events I'm going to */
+.going-card {
+  border-left: 8px solid var(--orange);
+}

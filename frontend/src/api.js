@@ -62,3 +62,27 @@ export const logout = () => {
   localStorage.removeItem('token');
   localStorage.removeItem('username');
 };
+
+
+// Opens an invite
+export const getInvite = async (code) => {
+  const response = await axios.get(`${API}/invites/${code}`, withToken());
+  return response.data;
+};
+
+// Sends a reply to an invite
+export const sendReply = async (code, status) => {
+  await axios.put(`${API}/invites/${code}/rsvp`, { status: status }, withToken());
+};
+
+// Fetches the guest list for one of my events
+export const getReplies = async (id) => {
+  const response = await axios.get(`${API}/events/${id}/rsvps`, withToken());
+  return response.data;
+};
+
+// Fetches the events I'm going to or might go to
+export const getGoing = async () => {
+  const response = await axios.get(`${API}/invites/`, withToken());
+  return response.data;
+};
